@@ -6,12 +6,12 @@
 # in postcard-company-datamart, at the DATAMART_REF in docker-compose.yml. That
 # one must be at least as new as this one: no older duckdb opens a file a newer
 # one created. This can move up to Superset's pin, never past it.
-dagster==1.13.26
-dagster-dbt==0.29.26
-dagster-duckdb==0.29.26
-dagster-webserver==1.13.26
+dagster==1.13.31
+dagster-dbt==0.29.31
+dagster-duckdb==0.29.31
+dagster-webserver==1.13.31
 dbt-core==1.12.6
-dbt-duckdb==1.11.0
+dbt-duckdb==1.11.1
 duckdb==2.0.0
 pydantic<2.9.0
 watchdog<5
