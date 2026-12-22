@@ -24,13 +24,21 @@ services:
       dockerfile: ./dagster/Dockerfile
     restart: always
     environment:
+        DAGSTER_HOME: /dagster_home
         DUCKDB_FILE_PATH: /shared/db/datamart.duckdb
         INPUT_FILES_PATH: /shared/parquet
     volumes:
         - ./shared:/shared
         - ./dbt/postcard_company:/postcard_company
+        - dagster_home:/dagster_home
     ports:
         - "3000:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/server_info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     depends_on:
       generator:
         condition: service_completed_successfully
@@ -61,6 +69,9 @@ services:
       - ./shared/db:/app/superset_home/db
     depends_on:
       dagster:
-        condition: service_started
+        condition: service_healthy
       init-db-permissions:
         condition: service_completed_successfully
+
+volumes:
+  dagster_home:

@@ -10,6 +10,9 @@ RUN uv pip install --system -r /tmp/requirements.txt
 
 WORKDIR /
 
+RUN mkdir -p /dagster_home
+ENV DAGSTER_HOME=/dagster_home
+
 COPY dagster/definitions.py /definitions.py
 COPY dagster/entrypoint.sh /entrypoint.sh
 
