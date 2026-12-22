@@ -8,7 +8,6 @@
 # one created. This can move up to Superset's pin, never past it.
 dagster==1.13.31
 dagster-dbt==0.29.31
-dagster-duckdb==0.29.31
 dagster-webserver==1.13.31
 dbt-core==1.12.6
 dbt-duckdb==1.11.1
