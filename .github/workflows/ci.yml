@@ -34,7 +34,6 @@ jobs:
         run: |
           cp .env.example .env
           mkdir -p shared/db
-          cp shared/db/datamart.duckdb.example shared/db/datamart.duckdb
 
       - name: Build images
         run: docker compose build
