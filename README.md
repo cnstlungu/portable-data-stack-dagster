@@ -42,19 +42,17 @@ For the legacy version involving OLTP, CSV and JSON sources, check out the `lega
    openssl rand -base64 42
    ```
 
-2. Rename `shared/db/datamart.duckdb.example` to `shared/db/datamart.duckdb` or init an empty database file there with that name.
-
-3. With **Docker Engine** installed, change directory to the root folder of the project (also the one that contains docker-compose.yml) and run
+2. With **Docker Engine** installed, change directory to the root folder of the project (also the one that contains `docker-compose.yml`) and run
 
     `docker compose up --build`
 
-    Note that this may take several minutes to completed. Check out the console to see when the Dagster interface is ready.
+    Note that this may take several minutes to complete. Check out the console to see when the Dagster interface is ready. DuckDB will create `shared/db/datamart.duckdb` automatically on the first asset materialization.
 
-4. Once the Docker suite has finished loading, open up [Dagster (dagit)](http://localhost:3000) , go to `Assets`, select all and click `Materialize selected`
+3. Once the Docker suite has finished loading, open up the [Dagster UI](http://localhost:3000), go to `Assets`, select all and click `Materialize selected`
 
-![Dagit](resources/dagit.png "Dagit")
+![Dagster UI](resources/dagit.png "Dagster UI")
 
-5. When the assets have been materialized, you can open the [Superset interface](http://localhost:8088)
+4. When the assets have been materialized, you can open the [Superset interface](http://localhost:8088)
 
 
 ### Demo Credentials
@@ -62,7 +60,7 @@ For the legacy version involving OLTP, CSV and JSON sources, check out the `lega
 Demo credentials are set in the .env file mentioned above. 
 
 ### Ports exposed locally
-* Dagster (dagit): 3000
+* Dagster UI: 3000
 * Superset: 8088
 
 Generated parquet files are saved in the **shared** folder.

@@ -1,20 +1,21 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
-RUN pip install uv 
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
-COPY dagster/requirements.txt /tmp/requirements.txt
+COPY requirements.txt /tmp/requirements.txt
 
-RUN uv pip install --system -r /tmp/requirements.txt
+RUN uv pip install --no-cache --system -r /tmp/requirements.txt \
+    && rm -f /tmp/requirements.txt
 
 WORKDIR /
 
 RUN mkdir -p /dagster_home
 ENV DAGSTER_HOME=/dagster_home
 
-COPY dagster/definitions.py /definitions.py
-COPY dagster/entrypoint.sh /entrypoint.sh
+COPY definitions.py /definitions.py
+COPY entrypoint.sh /entrypoint.sh
 
 RUN chmod +x /entrypoint.sh
 
