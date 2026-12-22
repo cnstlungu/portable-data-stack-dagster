@@ -13,7 +13,7 @@ dbt_resource = DbtCliResource(
     profiles_dir=str(DBT_PROFILES_DIR),
 )
 
-# dbt manifest produced by `dbt compile` or `dbt build`
+# dbt manifest produced by `dbt parse`, `dbt compile`, or `dbt build`
 MANIFEST_PATH = DBT_PROJECT_DIR / "target" / "manifest.json"
 
 
