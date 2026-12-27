@@ -71,37 +71,60 @@ jobs:
 
       # Superset reads the warehouse with its own duckdb, pinned in
       # postcard-company-datamart's superset/requirements.txt rather than in
-      # this repo. A newer writer here would produce a file it cannot open.
+      # this repo. Verify through Superset's actual DW SQLAlchemy engine that
+      # read_only=True is enforced and fact_sales is readable over the :ro mount.
       - name: Check Superset can read the warehouse
         run: |
           docker compose exec -T superset python - <<'CHECK'
+          import json
           import time
 
           import duckdb
+          from sqlalchemy import text
+          from superset.app import create_app
 
-          error = None
-          for _ in range(60):
-              try:
-                  con = duckdb.connect("/app/superset_home/db/datamart.duckdb", read_only=True)
-              except duckdb.Error as e:
-                  # Either a pipeline process still holds the file, which clears,
-                  # or the format is one this duckdb cannot read, which does not.
-                  error = e
-                  time.sleep(5)
-                  continue
-              schemas = con.execute(
-                  "select table_schema from information_schema.tables"
-                  " where table_name = 'fact_sales'"
-              ).fetchall()
-              counts = {
-                  s: con.execute(f'select count(*) from "{s}".fact_sales').fetchone()[0]
-                  for (s,) in schemas
-              }
-              con.close()
-              print(f"Superset's duckdb {duckdb.__version__} sees fact_sales rows: {counts}")
-              assert counts and max(counts.values()) > 0, "Superset sees no fact_sales rows"
-              raise SystemExit(0)
-          raise SystemExit(f"Superset's duckdb {duckdb.__version__} cannot open the warehouse: {error}")
+          app = create_app()
+          with app.app_context():
+              from superset.extensions import db
+              from superset.models.core import Database
+
+              dw = db.session.query(Database).filter_by(database_name="DW").one()
+              extra = json.loads(dw.extra)
+              assert extra["engine_params"]["connect_args"]["read_only"] is True, extra
+
+              error = None
+              for _ in range(60):
+                  try:
+                      with dw.get_sqla_engine() as engine:
+                          with engine.connect() as conn:
+                              schemas = [
+                                  r[0]
+                                  for r in conn.execute(
+                                      text(
+                                          "select table_schema from information_schema.tables"
+                                          " where table_name = 'fact_sales'"
+                                      )
+                                  ).fetchall()
+                              ]
+                              counts = {
+                                  s: conn.execute(text(f'select count(*) from "{s}".fact_sales')).scalar()
+                                  for s in schemas
+                              }
+                              assert counts and max(counts.values()) > 0, "Superset DW sees no fact_sales rows"
+                              try:
+                                  conn.execute(text("CREATE TABLE should_fail (x INT)"))
+                              except Exception as write_err:
+                                  assert "read-only" in str(write_err).lower(), f"unexpected write error: {write_err}"
+                              else:
+                                  raise AssertionError("Expected write via DW to fail in read-only mode")
+                      print(f"Superset DW (duckdb {duckdb.__version__}, read-only) sees fact_sales rows: {counts}")
+                      raise SystemExit(0)
+                  except AssertionError:
+                      raise
+                  except Exception as e:
+                      error = e
+                      time.sleep(5)
+              raise SystemExit(f"Superset DW (duckdb {duckdb.__version__}) cannot open the warehouse: {error}")
           CHECK
 
       - name: Container status and logs on failure
@@ -116,4 +139,4 @@ jobs:
 
   scan-images:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: cnstlungu/postcard-company-datamart/.github/workflows/scan-images.yml@v1.6.1
+    uses: cnstlungu/postcard-company-datamart/.github/workflows/scan-images.yml@v1.6.2
